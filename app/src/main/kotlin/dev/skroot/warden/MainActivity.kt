@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WardenTheme {
-                // 页面与导航在 UI 阶段接入
+                WardenApp()
             }
         }
     }

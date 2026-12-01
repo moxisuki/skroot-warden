@@ -42,6 +42,5 @@ include(":feature:module")
 include(":feature:log")
 include(":feature:settings")
 
-// 上游 vendoring 完成后启用（需要 upstream/ 子树与 platform 模块构建文件）
-// include(":platform:upstream")
-// include(":platform:apksig")
+include(":platform:upstream")
+include(":platform:apksig")

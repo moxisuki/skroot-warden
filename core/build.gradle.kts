@@ -21,5 +21,6 @@ kotlin {
 
 dependencies {
     api(project(":contract"))
+    implementation(project(":platform:upstream"))
     implementation(libs.kotlinx.coroutines.android)
 }

@@ -16,6 +16,12 @@ fun interface RootKeyProvider {
     fun currentKey(): String?
 }
 
+/** 可写的 root key 存储；UI 层只依赖该接口，持久化实现留在 core/app。 */
+interface RootKeyStore : RootKeyProvider {
+    fun setKey(key: String?)
+    fun clearKey()
+}
+
 interface EnvPort {
     suspend fun state(): WardenResult<EnvState>
     suspend fun installedVersion(): WardenResult<String>

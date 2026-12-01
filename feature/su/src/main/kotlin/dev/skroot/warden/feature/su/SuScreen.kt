@@ -23,7 +23,7 @@ fun SuScreen(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
     ) {
         Spacer(Modifier.height(8.dp))
         SmallTitle("已授权")

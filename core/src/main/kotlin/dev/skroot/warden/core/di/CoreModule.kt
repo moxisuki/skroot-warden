@@ -6,6 +6,7 @@ import dev.skroot.warden.contract.port.GuardPort
 import dev.skroot.warden.contract.port.LogPort
 import dev.skroot.warden.contract.port.ModulePort
 import dev.skroot.warden.contract.port.RootKeyProvider
+import dev.skroot.warden.contract.port.RootKeyStore
 import dev.skroot.warden.contract.port.SuPort
 import dev.skroot.warden.core.adapter.DiagnosticsAdapter
 import dev.skroot.warden.core.adapter.EnvAdapter
@@ -50,4 +51,12 @@ abstract class CoreModule {
     @Binds
     @Singleton
     abstract fun bindRootKeyProvider(impl: RootKeyHolder): RootKeyProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindRootKeyStore(impl: RootKeyHolder): RootKeyStore
+
+    @Binds
+    @Singleton
+    abstract fun bindKeyStorage(impl: KeystoreKeyStorage): KeyStorage
 }

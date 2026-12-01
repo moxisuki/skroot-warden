@@ -1,0 +1,66 @@
+package dev.skroot.warden.contract.port
+
+import dev.skroot.warden.contract.WardenResult
+import dev.skroot.warden.contract.model.BasicTestItem
+import dev.skroot.warden.contract.model.CommandReport
+import dev.skroot.warden.contract.model.EnvState
+import dev.skroot.warden.contract.model.HotloadMethod
+import dev.skroot.warden.contract.model.InstallMode
+import dev.skroot.warden.contract.model.InstalledModule
+import dev.skroot.warden.contract.model.ModuleDescriptor
+import dev.skroot.warden.contract.model.SuEntry
+import dev.skroot.warden.contract.model.SystemStatus
+
+/** root key 来自 onboarding，core 层在每次调用前获取。 */
+fun interface RootKeyProvider {
+    fun currentKey(): String?
+}
+
+interface EnvPort {
+    suspend fun state(): WardenResult<EnvState>
+    suspend fun installedVersion(): WardenResult<String>
+    suspend fun testRoot(): WardenResult<String>
+    suspend fun channelHealthy(): WardenResult<Boolean>
+    suspend fun install(mode: InstallMode, exploit: HotloadMethod): WardenResult<CommandReport>
+    suspend fun uninstall(): WardenResult<CommandReport>
+    suspend fun restartZygote(): WardenResult<CommandReport>
+    suspend fun runRootCommand(command: String): WardenResult<String>
+    suspend fun basicTest(item: BasicTestItem): WardenResult<String>
+    suspend fun defaultModuleTest(name: String): WardenResult<String>
+}
+
+interface SuPort {
+    suspend fun list(): WardenResult<List<SuEntry>>
+    suspend fun grant(packageName: String): WardenResult<CommandReport>
+    suspend fun revoke(packageName: String): WardenResult<CommandReport>
+    suspend fun clear(): WardenResult<CommandReport>
+}
+
+interface ModulePort {
+    suspend fun list(): WardenResult<List<InstalledModule>>
+    suspend fun install(zipFilePath: String, devRunOnce: Boolean): WardenResult<CommandReport>
+    suspend fun uninstall(id: String): WardenResult<CommandReport>
+    suspend fun describe(zipFilePath: String): WardenResult<ModuleDescriptor>
+    suspend fun openWebUi(id: String): WardenResult<CommandReport>
+}
+
+interface GuardPort {
+    suspend fun bootFailProtectEnabled(): WardenResult<Boolean>
+    suspend fun setBootFailProtect(enabled: Boolean): WardenResult<CommandReport>
+    suspend fun adbForcedDisabled(): WardenResult<Boolean>
+    suspend fun setAdbForcedDisabled(enabled: Boolean): WardenResult<CommandReport>
+}
+
+interface LogPort {
+    suspend fun enabled(): WardenResult<Boolean>
+    suspend fun setEnabled(enabled: Boolean): WardenResult<CommandReport>
+    suspend fun read(): WardenResult<String>
+    suspend fun clear(): WardenResult<CommandReport>
+}
+
+interface DiagnosticsPort {
+    suspend fun systemStatus(): WardenResult<SystemStatus>
+    suspend fun sdkVersion(): WardenResult<String>
+    suspend fun oneplusBypassHealthy(): WardenResult<Boolean>
+    suspend fun oneplusBypassWriteStage1(): WardenResult<CommandReport>
+}

@@ -35,7 +35,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             )
         }
         SmallTitle("快捷操作")
-        Card {
+        Card(modifier = Modifier.fillMaxWidth()) {
             Text("安装 / 卸载环境")
             Spacer(Modifier.height(12.dp))
             Text("重启 Zygote")

@@ -11,9 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.skroot.warden.feature.home.HomeScreen
-import dev.skroot.warden.feature.log.LogScreen
 import dev.skroot.warden.feature.module.ModuleScreen
 import dev.skroot.warden.feature.settings.SettingsScreen
+import dev.skroot.warden.feature.su.SuScreen
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.GridView
 import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.icon.extended.Settings
 
 private enum class WardenTab(
@@ -29,8 +29,8 @@ private enum class WardenTab(
     val icon: ImageVector,
 ) {
     Home("首页", MiuixIcons.Home),
+    Su("授权", MiuixIcons.Lock),
     Modules("模块", MiuixIcons.GridView),
-    Log("日志", MiuixIcons.ListView),
     Settings("设置", MiuixIcons.Settings),
 }
 
@@ -61,8 +61,8 @@ fun WardenApp() {
         ) {
             when (tab) {
                 WardenTab.Home -> HomeScreen()
+                WardenTab.Su -> SuScreen()
                 WardenTab.Modules -> ModuleScreen()
-                WardenTab.Log -> LogScreen()
                 WardenTab.Settings -> SettingsScreen()
             }
         }

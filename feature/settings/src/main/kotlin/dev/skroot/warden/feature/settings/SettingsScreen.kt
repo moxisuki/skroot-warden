@@ -33,6 +33,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(12.dp))
             Text("内核日志")
         }
+        SmallTitle("日志")
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Text("日志输出")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "暂无日志",
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
         SmallTitle("关于")
         Card(modifier = Modifier.fillMaxWidth()) {
             Text("SKRoot Warden")

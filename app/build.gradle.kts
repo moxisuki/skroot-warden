@@ -51,7 +51,6 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:su"))
     implementation(project(":feature:module"))
-    implementation(project(":feature:log"))
     implementation(project(":feature:settings"))
 
     implementation(libs.androidx.activity.compose)

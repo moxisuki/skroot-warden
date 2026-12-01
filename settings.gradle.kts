@@ -39,7 +39,6 @@ include(":feature:onboarding")
 include(":feature:home")
 include(":feature:su")
 include(":feature:module")
-include(":feature:log")
 include(":feature:settings")
 
 include(":platform:upstream")

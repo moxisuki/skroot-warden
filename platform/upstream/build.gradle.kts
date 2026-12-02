@@ -61,6 +61,9 @@ val syncUpstreamJava = tasks.register<Sync>("syncUpstreamJava") {
             "**/EntryActivity.java",
             "**/fragment/HomeFragment.java",
         )
+        // Warden minSdk 26 does not need JAR (v1) signing. The upstream v1 signer
+        // fails on some devices; keep v2/v3, which is sufficient for Android 8+.
+        filter { line -> line.replace("setV1SigningEnabled(true)", "setV1SigningEnabled(false)") }
     }
     into(filteredUpstreamJava)
 }

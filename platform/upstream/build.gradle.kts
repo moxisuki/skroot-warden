@@ -73,6 +73,13 @@ tasks.matching { it.name.contains("Kotlin") }.configureEach {
     dependsOn(syncUpstreamJava)
 }
 
+// 这些任务同样读取 generated/upstreamJava，Gradle 9 会校验隐式依赖。
+tasks.matching {
+    it.name.contains("Annotations") || it.name.contains("LintModel")
+}.configureEach {
+    dependsOn(syncUpstreamJava)
+}
+
 dependencies {
     implementation(project(":platform:apksig"))
     implementation("com.android.tools.smali:smali-dexlib2:3.0.10")

@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 授权页需要枚举已安装应用（名称、图标、系统/第三方标记）。 -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- 模块市场拉取目录与下载模块包。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- AndroidX Core 会注入这个 signature 权限；伪装副本的包名固定保留原权限名，
+         与已安装的 Warden 冲突。应用本身不使用该权限，合并时移除。 -->
+    <permission
+        android:name="dev.skroot.warden.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="dev.skroot.warden.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
 
     <application
         android:name=".WardenApplication"
@@ -7,17 +22,23 @@
         android:fullBackupContent="false"
         android:usesCleartextTraffic="false"
         android:label="@string/app_name"
+        android:icon="@drawable/disguise_icon_legacy"
+        android:roundIcon="@drawable/disguise_icon_legacy"
         android:supportsRtl="true"
         android:theme="@style/Theme.SKRootWarden">
 
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:name=".LaunchProxyActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

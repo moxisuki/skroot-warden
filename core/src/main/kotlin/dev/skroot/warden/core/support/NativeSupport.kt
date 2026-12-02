@@ -4,6 +4,7 @@ import dev.skroot.warden.contract.WardenError
 import dev.skroot.warden.contract.WardenResult
 import dev.skroot.warden.contract.model.CommandReport
 import dev.skroot.warden.contract.port.RootKeyProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,7 +24,8 @@ internal fun decodeComponent(value: String): String = try {
 }
 
 /**
- * native 调用统一入口：取 key、切 IO、吞异常。
+ * native 调用统一入口：取 key、切 IO，并把异常映射为 WardenResult；
+ * CancellationException 必须继续抛出，不能被当作业务失败。
  * 注意：SDK 的 JNI 方法是同步阻塞调用（上游在主线程直接调用）。
  */
 internal suspend fun <T> nativeCall(
@@ -39,6 +41,8 @@ internal suspend fun <T> nativeCall(
         } else {
             WardenResult.Success(value)
         }
+    } catch (c: CancellationException) {
+        throw c
     } catch (t: Throwable) {
         WardenResult.Failure(WardenError.Native(t.message ?: t.javaClass.simpleName))
     }
@@ -48,7 +52,6 @@ internal suspend fun <T> nativeCall(
 internal fun commandReport(message: String): CommandReport =
     CommandReport(message = message, succeeded = message.contains("OK"))
 
-/** 对成功结果做解析；解析异常转成 [WardenError.Parse]。 */
 /** 不需要 root key 的 native 调用（如系统状态、SDK 版本）。 */
 internal suspend fun <T> nativeCallKeyless(
     block: () -> T?,
@@ -60,11 +63,14 @@ internal suspend fun <T> nativeCallKeyless(
         } else {
             WardenResult.Success(value)
         }
+    } catch (c: CancellationException) {
+        throw c
     } catch (t: Throwable) {
         WardenResult.Failure(WardenError.Native(t.message ?: t.javaClass.simpleName))
     }
 }
 
+/** 对成功结果做解析；解析异常转成 [WardenError.Parse]。 */
 internal inline fun <T, R> WardenResult<T>.parse(block: (T) -> R): WardenResult<R> = when (this) {
     is WardenResult.Success -> try {
         WardenResult.Success(block(value))

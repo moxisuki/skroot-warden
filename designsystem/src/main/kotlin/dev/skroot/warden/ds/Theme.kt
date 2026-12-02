@@ -40,10 +40,25 @@ private fun statusColors(dark: Boolean) = if (dark) {
     )
 }
 
-/** 全局主题入口：跟随系统深浅色，miuix 默认色板 + 语义状态色。 */
+/** 应用主题模式；SYSTEM 跟随系统深浅色。 */
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+}
+
+/** 全局主题入口：按 [themeMode] 选择深浅色，miuix 默认色板 + 语义状态色。 */
 @Composable
-fun WardenTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun WardenTheme(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     CompositionLocalProvider(LocalWardenStatusColors provides statusColors(dark)) {
         MiuixTheme(
             colors = if (dark) darkColorScheme() else lightColorScheme(),

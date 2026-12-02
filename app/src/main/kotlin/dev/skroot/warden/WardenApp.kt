@@ -13,10 +13,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.skroot.warden.ds.ThemeMode
 import dev.skroot.warden.feature.home.HomeScreen
 import dev.skroot.warden.feature.module.ModuleScreen
+import dev.skroot.warden.feature.settings.AboutScreen
+import dev.skroot.warden.feature.settings.DisguiseScreen
 import dev.skroot.warden.feature.settings.LogScreen
 import dev.skroot.warden.feature.settings.SettingsScreen
+import dev.skroot.warden.feature.settings.ThemeScreen
 import dev.skroot.warden.feature.su.SuScreen
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
@@ -39,7 +43,17 @@ private object Routes {
     const val MODULES = "modules"
     const val SETTINGS = "settings"
     const val LOG = "log"
+    const val THEME = "settings/theme"
+    const val ABOUT = "settings/about"
+    const val DISGUISE = "settings/disguise"
 }
+
+private val SECONDARY_TITLES = mapOf(
+    Routes.LOG to "日志",
+    Routes.THEME to "主题",
+    Routes.ABOUT to "关于",
+    Routes.DISGUISE to "伪装自身",
+)
 
 private enum class WardenTab(
     val route: String,
@@ -52,15 +66,20 @@ private enum class WardenTab(
     Settings(Routes.SETTINGS, "设置", MiuixIcons.Settings),
 }
 
-/** 应用外壳：可收起的大标题 + miuix 悬浮底栏，设置页内有「日志」二级页。 */
+/** 应用外壳：可收起的大标题 + miuix 悬浮底栏，设置页内有主题/关于/日志二级页。 */
 @Composable
-fun WardenApp() {
+fun WardenApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route ?: Routes.HOME
-    val currentTab = when {
-        route == Routes.LOG -> WardenTab.Settings
-        else -> WardenTab.entries.firstOrNull { it.route == route } ?: WardenTab.Home
+    val secondaryTitle = SECONDARY_TITLES[route]
+    val currentTab = if (secondaryTitle != null) {
+        WardenTab.Settings
+    } else {
+        WardenTab.entries.firstOrNull { it.route == route } ?: WardenTab.Home
     }
 
     val homeBarState = rememberTopAppBarState()
@@ -78,10 +97,10 @@ fun WardenApp() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = if (route == Routes.LOG) "日志" else currentTab.title,
+                title = secondaryTitle ?: currentTab.title,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    if (route == Routes.LOG) {
+                    if (secondaryTitle != null) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(
                                 imageVector = MiuixIcons.ChevronBackward,
@@ -128,8 +147,22 @@ fun WardenApp() {
                 composable(Routes.SU) { SuScreen() }
                 composable(Routes.MODULES) { ModuleScreen() }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onOpenLog = { navController.navigate(Routes.LOG) })
+                    SettingsScreen(
+                        themeMode = themeMode,
+                        onOpenTheme = { navController.navigate(Routes.THEME) },
+                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                        onOpenLog = { navController.navigate(Routes.LOG) },
+                        onOpenDisguise = { navController.navigate(Routes.DISGUISE) },
+                    )
                 }
+                composable(Routes.THEME) {
+                    ThemeScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
+                    )
+                }
+                composable(Routes.ABOUT) { AboutScreen() }
+                composable(Routes.DISGUISE) { DisguiseScreen() }
                 composable(Routes.LOG) { LogScreen() }
             }
         }

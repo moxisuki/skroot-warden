@@ -1,8 +1,28 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+val versionProps = Properties().apply {
+    val versionFile = file("version.properties")
+    check(versionFile.isFile) { "Missing app/version.properties" }
+    versionFile.inputStream().use { load(it) }
+}
+val appVersionName = versionProps.getProperty("VERSION_NAME")
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: error("VERSION_NAME is missing in app/version.properties")
+val appVersionCode = versionProps.getProperty("VERSION_CODE")
+    ?.trim()
+    ?.toIntOrNull()
+    ?: error("VERSION_CODE is missing or invalid in app/version.properties")
+require(appVersionCode > 0) { "VERSION_CODE must be positive" }
+require(Regex("""^\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?$""").matches(appVersionName)) {
+    "VERSION_NAME must be X.Y.Z, X.Y.Z-beta.N, or X.Y.Z-rc.N: $appVersionName"
 }
 
 android {
@@ -17,8 +37,8 @@ android {
         applicationId = "dev.skroot.warden"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     buildFeatures {
@@ -35,6 +55,9 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // 只保留 arm64；Compose 的 graphics-path 自带 x86/x86_64，会让安装器把 primaryCpuAbi 选成 x86_64，
+        // 从而找不到 SKRoot 的 arm64 native 库。
+        jniLibs.excludes += listOf("lib/x86/**", "lib/x86_64/**")
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.skroot.warden.core.adapter
 
+import android.content.Context
 import com.linux.permissionmanager.bridge.NativeBridge
 import dev.skroot.warden.contract.WardenResult
 import dev.skroot.warden.contract.map
@@ -9,9 +10,11 @@ import dev.skroot.warden.contract.model.ModuleDescriptor
 import dev.skroot.warden.contract.model.ModuleState
 import dev.skroot.warden.contract.port.ModulePort
 import dev.skroot.warden.contract.port.RootKeyProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.skroot.warden.core.support.ModuleDescDto
 import dev.skroot.warden.core.support.ModuleRowDto
 import dev.skroot.warden.core.support.WardenJson
+import dev.skroot.warden.core.support.WebUiAutoOpenGuard
 import dev.skroot.warden.core.support.commandReport
 import dev.skroot.warden.core.support.decodeComponent
 import dev.skroot.warden.core.support.nativeCall
@@ -26,6 +29,7 @@ import javax.inject.Singleton
 @Singleton
 class ModuleAdapter @Inject constructor(
     private val keys: RootKeyProvider,
+    @ApplicationContext private val context: Context,
 ) : ModulePort {
 
     override suspend fun list(): WardenResult<List<InstalledModule>> =
@@ -61,7 +65,11 @@ class ModuleAdapter @Inject constructor(
             }
 
     override suspend fun openWebUi(id: String): WardenResult<CommandReport> =
-        nativeCall(keys) { NativeBridge.openSkrootModuleWebUI(it, id) }.map(::commandReport)
+        nativeCall(keys) { key ->
+            WebUiAutoOpenGuard.suppressSdkAutoOpen(context) {
+                NativeBridge.openSkrootModuleWebUI(key, id)
+            }
+        }.map(::commandReport)
 }
 
 internal fun ModuleDescDto.toModel(): ModuleDescriptor = ModuleDescriptor(

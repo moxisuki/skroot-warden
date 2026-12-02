@@ -33,6 +33,48 @@ data class CommandReport(
     val succeeded: Boolean,
 )
 
+/** 签名主体字段；用于生成伪装 APK 的自签名证书。 */
+data class DisguiseCert(
+    val cn: String = "Android",
+    val o: String = "Google Inc.",
+    val ou: String = "Android",
+    val l: String = "Mountain View",
+    val st: String = "California",
+    val c: String = "US",
+)
+
+/** 可作为伪装模板的已安装应用。iconPng 只用于 UI 预览。 */
+data class DisguiseTarget(
+    val packageName: String,
+    val label: String,
+    val launchActivity: String,
+    val versionName: String,
+    val versionCode: Long,
+    val apkSize: Long,
+    val isSystem: Boolean,
+    val cert: DisguiseCert,
+    val iconPng: ByteArray? = null,
+)
+
+/** 生成本身 APK 伪装副本的参数。 */
+data class DisguiseConfig(
+    val targetPackage: String,
+    val packageName: String,
+    val appName: String,
+    val launchActivity: String,
+    val versionName: String?,
+    val versionCode: Long?,
+    val removeIcon: Boolean,
+    val fakeSize: Long?,
+    val cert: DisguiseCert,
+)
+
+/** 可处理 http 的已安装浏览器；label 由系统 PackageManager 解析。 */
+data class BrowserApp(
+    val packageName: String,
+    val label: String,
+)
+
 /** su 授权列表项。应用名与图标由 UI 层用 PackageManager 补齐。 */
 data class SuEntry(
     val packageName: String,

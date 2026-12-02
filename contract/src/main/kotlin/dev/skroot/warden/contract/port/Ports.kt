@@ -2,6 +2,9 @@ package dev.skroot.warden.contract.port
 
 import dev.skroot.warden.contract.WardenResult
 import dev.skroot.warden.contract.model.BasicTestItem
+import dev.skroot.warden.contract.model.BrowserApp
+import dev.skroot.warden.contract.model.DisguiseConfig
+import dev.skroot.warden.contract.model.DisguiseTarget
 import dev.skroot.warden.contract.model.CommandReport
 import dev.skroot.warden.contract.model.EnvState
 import dev.skroot.warden.contract.model.HotloadMethod
@@ -48,6 +51,21 @@ interface ModulePort {
     suspend fun uninstall(id: String): WardenResult<CommandReport>
     suspend fun describe(zipFilePath: String): WardenResult<ModuleDescriptor>
     suspend fun openWebUi(id: String): WardenResult<CommandReport>
+}
+
+/** 基于目标应用生成并安装自身的伪装副本。 */
+interface DisguisePort {
+    suspend fun targets(): WardenResult<List<DisguiseTarget>>
+    suspend fun generate(config: DisguiseConfig): WardenResult<String>
+    suspend fun install(apkPath: String, packageName: String, launchActivity: String): WardenResult<CommandReport>
+}
+
+/** WebUI 浏览器选择与打开；固定浏览器缺失时回退系统选择器。 */
+interface BrowserPort {
+    fun browsers(): WardenResult<List<BrowserApp>>
+    fun preferredBrowser(): String?
+    fun setPreferredBrowser(packageName: String?)
+    fun open(url: String): WardenResult<Unit>
 }
 
 interface GuardPort {

@@ -77,7 +77,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "请先在首页设置 Root 密钥，开关暂不可用。",
+                            text = "请先在首页设置 Root 密钥，环境开关暂不可用。",
                             style = MiuixTheme.textStyles.footnote1,
                             color = scheme.onSurfaceVariantSummary,
                         )

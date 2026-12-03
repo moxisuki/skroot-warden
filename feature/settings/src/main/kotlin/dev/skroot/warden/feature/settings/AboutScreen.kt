@@ -119,6 +119,12 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                 summary = "abcz316/SKRoot-linuxKernelRoot",
                 onClick = { openUrl(context, SKROOT_REPO) },
             )
+            HorizontalDivider()
+            SettingsArrowRow(
+                title = "GitHub 仓库",
+                summary = "moxisuki/skroot-warden",
+                onClick = { openUrl(context, WARDEN_REPO) },
+            )
         }
 
         SmallTitle("开源")
@@ -217,6 +223,7 @@ private fun openUrl(context: Context, url: String) {
 }
 
 private const val SKROOT_REPO = "https://github.com/abcz316/SKRoot-linuxKernelRoot"
+private const val WARDEN_REPO = "https://github.com/moxisuki/skroot-warden"
 
 private val LICENSES = listOf(
     "Miuix" to "Apache-2.0",

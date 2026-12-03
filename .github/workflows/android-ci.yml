@@ -50,6 +50,9 @@ jobs:
             } >> "$GITHUB_ENV"
           fi
 
+      - name: Patch upstream CMake for CI paths
+        run: python3 ci/patch-upstream-cmake.py
+
       - name: Build debug and release
         run: |
           chmod +x gradlew

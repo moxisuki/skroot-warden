@@ -22,6 +22,7 @@ add_custom_command(
     COMMAND "${CMAKE_STRIP}" "${SPLICEHELPER}"
     DEPENDS "${JNI_DIR}/splicehelper.c"
     COMMENT "Building splicehelper"
+    VERBATIM
 )
 add_custom_target(splicehelper_bin DEPENDS "${SPLICEHELPER}")
 

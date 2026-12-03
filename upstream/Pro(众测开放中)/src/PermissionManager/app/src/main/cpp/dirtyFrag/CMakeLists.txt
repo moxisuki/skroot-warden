@@ -6,8 +6,8 @@ enable_language(ASM)
 
 set(JNI_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} -I${JNI_DIR}")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -I${JNI_DIR} -Wall -Wextra -fno-stack-protector -fomit-frame-pointer")
+set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} -I\"${JNI_DIR}\"")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -I\"${JNI_DIR}\" -Wall -Wextra -fno-stack-protector -fomit-frame-pointer")
 
 # splicehelper is a freestanding static binary spliced into crash_dump64.
 set(SPLICEHELPER "${JNI_DIR}/splicehelper")

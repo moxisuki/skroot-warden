@@ -37,7 +37,7 @@ SKRoot Warden 用来管理 SKRoot 环境、授权和模块。
 ## 兼容
 
 - 当前适配上游：**SKRoot SDK 4.7.1**
-- 应用版本：**0.2.0-beta.2**
+- 应用版本：**0.2.0-beta.3**
 - 架构：**arm64-v8a**
 - 使用前需已安装并运行 SKRoot 环境，并持有有效 Root key
 
@@ -59,12 +59,25 @@ app/build/outputs/apk/release/app-release.apk
 
 CI 将 debug 和 release 分别上传为 `warden-debug`、`warden-release` 两个 artifact。
 
+## 发布与自更新
+
+自更新从 GitHub Releases 读取 `warden-release.apk`，下载后校验包名、versionCode、签名证书与可选 SHA-256，再交给系统安装器。
+
+发布流程：
+
+1. 更新 `app/version.properties` 的 `VERSION_NAME` / `VERSION_CODE`。
+2. 在 `CHANGELOG.md` 增加对应版本段落。
+3. 创建并推送与 `VERSION_NAME` 一致的 tag，例如 `v0.2.0-beta.3`。
+4. `.github/workflows/release.yml` 构建签名 Release，上传 APK、`sha256` 和 CHANGELOG 段落。
+
+伪装副本会使用稳定签名身份生成；安装后签名字节写入副本私有目录，因此新副本可以原地更新。旧版本生成的副本没有这份身份，需要重新生成。
+
 ## 结构
 
 ```text
 :app                 应用入口、导航、主题
 :contract            Port 接口与领域模型
-:core                SDK/JNI 适配、Root key、Hilt 绑定
+:core                SDK/JNI 适配、Root key、自更新、伪装签名、Hilt 绑定
 :designsystem        Compose / Miuix 设计组件
 :feature:home        首页与环境状态
 :feature:su          su 授权管理

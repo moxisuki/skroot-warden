@@ -10,6 +10,7 @@ import dev.skroot.warden.contract.port.ModulePort
 import dev.skroot.warden.contract.port.RootKeyProvider
 import dev.skroot.warden.contract.port.RootKeyStore
 import dev.skroot.warden.contract.port.SuPort
+import dev.skroot.warden.contract.port.UpdatePort
 import dev.skroot.warden.core.adapter.BrowserAdapter
 import dev.skroot.warden.core.adapter.DiagnosticsAdapter
 import dev.skroot.warden.core.adapter.DisguiseAdapter
@@ -18,6 +19,7 @@ import dev.skroot.warden.core.adapter.GuardAdapter
 import dev.skroot.warden.core.adapter.LogAdapter
 import dev.skroot.warden.core.adapter.ModuleAdapter
 import dev.skroot.warden.core.adapter.SuAdapter
+import dev.skroot.warden.core.update.UpdateAdapter
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -59,6 +61,10 @@ abstract class CoreModule {
     @Binds
     @Singleton
     abstract fun bindDiagnosticsPort(impl: DiagnosticsAdapter): DiagnosticsPort
+
+    @Binds
+    @Singleton
+    abstract fun bindUpdatePort(impl: UpdateAdapter): UpdatePort
 
     @Binds
     @Singleton

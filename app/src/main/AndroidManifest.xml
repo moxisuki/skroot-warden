@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- 模块市场拉取目录与下载模块包。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 自更新：用户确认后通过 PackageInstaller 安装下载的 APK。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- AndroidX Core 会注入这个 signature 权限；伪装副本的包名固定保留原权限名，
          与已安装的 Warden 冲突。应用本身不使用该权限，合并时移除。 -->

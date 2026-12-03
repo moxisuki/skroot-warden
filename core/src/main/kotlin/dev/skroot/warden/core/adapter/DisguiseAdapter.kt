@@ -2,10 +2,12 @@ package dev.skroot.warden.core.adapter
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.util.Base64
 import com.linux.permissionmanager.bridge.NativeBridge
 import com.linux.permissionmanager.repack.ApkGenerator
 import com.linux.permissionmanager.utils.AppCertUtils
@@ -21,10 +23,13 @@ import dev.skroot.warden.contract.model.DisguiseTarget
 import dev.skroot.warden.contract.port.DisguisePort
 import dev.skroot.warden.contract.port.RootKeyProvider
 import dev.skroot.warden.core.R
+import dev.skroot.warden.core.support.WARDEN_LAUNCHER
+import dev.skroot.warden.core.support.WARDEN_PACKAGE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
@@ -41,6 +46,7 @@ import javax.inject.Singleton
 class DisguiseAdapter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val keys: RootKeyProvider,
+    private val signing: DisguiseSigningStore,
 ) : DisguisePort {
 
     override suspend fun targets(): WardenResult<List<DisguiseTarget>> = withContext(Dispatchers.IO) {
@@ -124,9 +130,11 @@ class DisguiseAdapter @Inject constructor(
                     newAppName = config.appName
                     newVersionName = config.versionName?.takeIf { it.isNotBlank() }
                     if (versionCode != null) newVersionCode = versionCode.toInt()
-                    classRenames = listOf(
-                        ApkGenerator.ClassRename(sourceLauncher, config.launchActivity),
-                    )
+                    if (sourceLauncher != config.launchActivity) {
+                        classRenames = listOf(
+                            ApkGenerator.ClassRename(sourceLauncher, config.launchActivity),
+                        )
+                    }
                     removeAppIcon = config.removeIcon
                     certInfo = config.cert.toUpstream()
                     val fakeSize = config.fakeSize
@@ -166,7 +174,18 @@ class DisguiseAdapter @Inject constructor(
                         .getApplicationIcon(config.targetPackage)
                 }
 
+                val identity = when (val loaded = signing.loadOrCreate(config.cert)) {
+                    is WardenResult.Success -> loaded.value
+                    is WardenResult.Failure -> return@withContext loaded
+                }
                 val generated = ApkGenerator.generate(context, options)
+                val signed = File(outputDir, "signed-${System.currentTimeMillis()}.apk")
+                try {
+                    DisguiseApkSigner.sign(generated, signed, identity)
+                    replaceFile(signed, generated)
+                } finally {
+                    signed.delete()
+                }
                 WardenResult.Success(generated.absolutePath)
             } catch (t: Throwable) {
                 WardenResult.Failure(WardenError.Native(t.message ?: "生成伪装 APK 失败"))
@@ -180,6 +199,11 @@ class DisguiseAdapter @Inject constructor(
     ): WardenResult<CommandReport> {
         val key = keys.currentKey()?.takeIf { it.isNotEmpty() }
             ?: return WardenResult.Failure(WardenError.MissingKey)
+        val identity = when (val loaded = signing.loadOrCreate(DisguiseCert())) {
+            is WardenResult.Success -> loaded.value
+            is WardenResult.Failure -> return loaded
+        }
+        val keyBase64 = Base64.encodeToString(identity.encode(), Base64.NO_WRAP)
         return withContext(Dispatchers.IO) {
             try {
                 if (packageName == context.packageName) {
@@ -199,26 +223,196 @@ class DisguiseAdapter @Inject constructor(
                     ?.takeIf { it.isNotBlank() }
                     ?: "com.android.vending"
                 val component = "$packageName/$launchActivity"
+                val dataDir = "/data/data/$packageName"
+                val filesDir = "$dataDir/files"
                 val cmd = buildString {
                     append("pm uninstall ").append(shellQuote(packageName)).append(" ; ")
                     append("pm install -i ").append(shellQuote(installer)).append(' ')
-                    append(shellQuote(apkPath)).append(" && echo INSTALL_SUCCESS && ")
+                    append(shellQuote(apkPath)).append(" && echo INSTALL_SUCCESS && { ")
+                    append("uid=$(cmd package list packages -U ").append(shellQuote(packageName))
+                    append(" 2>/dev/null | grep -o 'uid:[0-9]*' | cut -d: -f2 | head -n1); ")
+                    append("[ -z \"\$uid\" ] && uid=$(pm list packages -U ").append(shellQuote(packageName))
+                    append(" 2>/dev/null | grep -o 'uid:[0-9]*' | cut -d: -f2 | head -n1); ")
+                    append("[ -z \"\$uid\" ] && uid=$(stat -c %u ").append(shellQuote(dataDir)).append("); ")
+                    append("mkdir -p ").append(shellQuote(filesDir)).append("; ")
+                    append("echo ").append(shellQuote(keyBase64)).append(" | base64 -d > ")
+                    append(shellQuote("$filesDir/update-signing.bin")).append("; ")
+                    append("[ -n \"\$uid\" ] && chown \"\$uid:\$uid\" ").append(shellQuote(filesDir))
+                    append(' ').append(shellQuote("$filesDir/update-signing.bin")).append("; ")
+                    append("chmod 700 ").append(shellQuote(filesDir)).append("; ")
+                    append("chmod 600 ").append(shellQuote("$filesDir/update-signing.bin")).append("; ")
+                    append("echo UPDATE_KEY_WRITTEN; } ; ")
                     append("am start -n ").append(shellQuote(component))
                 }
                 val output = NativeBridge.runRootCmd(key, cmd)
                     ?: return@withContext WardenResult.Failure(
                         WardenError.Native("安装命令没有返回结果"),
                     )
+                val installed = output.contains("INSTALL_SUCCESS")
+                val keyWritten = output.contains("UPDATE_KEY_WRITTEN")
                 WardenResult.Success(
                     CommandReport(
-                        message = output,
-                        succeeded = output.contains("INSTALL_SUCCESS"),
+                        message = if (installed && !keyWritten) {
+                            "$output\n警告：更新签名写入失败，此副本后续无法原地更新"
+                        } else {
+                            output
+                        },
+                        succeeded = installed,
                     ),
                 )
             } catch (t: Throwable) {
                 WardenResult.Failure(WardenError.Native(t.message ?: "安装伪装 APK 失败"))
             }
         }
+    }
+
+    override suspend fun prepareUpdate(officialApkPath: String): WardenResult<String> =
+        withContext(Dispatchers.IO) {
+            if (context.packageName == WARDEN_PACKAGE) {
+                return@withContext WardenResult.Failure(
+                    WardenError.Native("正式版无需伪装更新"),
+                )
+            }
+            try {
+                val source = File(officialApkPath)
+                if (!source.isFile) {
+                    return@withContext WardenResult.Failure(WardenError.Native("官方 APK 不存在"))
+                }
+                val archive = archiveInfo(source)
+                    ?: return@withContext WardenResult.Failure(
+                        WardenError.Native("无法读取官方 APK"),
+                    )
+                if (archive.packageName != WARDEN_PACKAGE) {
+                    return@withContext WardenResult.Failure(
+                        WardenError.Native("更新包不是 SKRoot Warden"),
+                    )
+                }
+                val currentInfo = runCatching {
+                    context.packageManager.getPackageInfo(context.packageName, 0)
+                }.getOrNull()
+                val currentCode = currentInfo?.let(::archiveVersionCode) ?: 0L
+                if (currentCode >= Int.MAX_VALUE) {
+                    return@withContext WardenResult.Failure(
+                        WardenError.Native("当前版本代码已到上限，无法伪装更新"),
+                    )
+                }
+                val nextVersionCode = (currentCode + 1L).coerceAtLeast(1L)
+                val currentVersionName = currentInfo?.versionName?.takeIf { it.isNotBlank() }
+                val currentApkSize = runCatching {
+                    File(context.applicationInfo.sourceDir).length()
+                }.getOrDefault(0L)
+                val identity = when (val loaded = signing.load()) {
+                    is WardenResult.Success -> loaded.value
+                    is WardenResult.Failure -> return@withContext loaded
+                }
+                val pm = context.packageManager
+                val currentLabel = runCatching {
+                    context.applicationInfo.loadLabel(pm).toString()
+                }.getOrDefault(context.packageName)
+                val currentLauncher = AppLaunchUtils.getLauncherActivityName(context)
+                    ?: return@withContext WardenResult.Failure(
+                        WardenError.Native("无法读取当前副本启动 Activity"),
+                    )
+                val currentCert = runCatching {
+                    AppCertUtils.getCertInfo(context, context.packageName)
+                }.getOrNull()?.toContract() ?: DisguiseCert()
+
+                val outputDir = File(context.cacheDir, "disguise-updates").apply { mkdirs() }
+                outputDir.listFiles()?.forEach { it.delete() }
+                val output = File(outputDir, "update-${System.currentTimeMillis()}.apk")
+                val options = ApkGenerator.GenerateOptions().apply {
+                    sourceApk = source
+                    outputApk = output
+                    newPackageName = context.packageName
+                    newAppName = currentLabel
+                    // 保持伪装目标应用的版本身份；只在 versionCode 上递增以允许原地更新。
+                    newVersionName = currentVersionName
+                        ?: archive.versionName?.takeIf { it.isNotBlank() }
+                    newVersionCode = nextVersionCode.toInt()
+                    if (currentApkSize > source.length()) {
+                        targetApkSize = currentApkSize
+                    }
+                    if (currentLauncher != WARDEN_LAUNCHER) {
+                        classRenames = listOf(
+                            ApkGenerator.ClassRename(WARDEN_LAUNCHER, currentLauncher),
+                        )
+                    }
+                    removeAppIcon = context.applicationInfo.icon == 0
+                    certInfo = currentCert.toUpstream()
+                }
+
+                if (!options.removeAppIcon) {
+                    val iconPaths = ApkGenerator.IconPaths(
+                        IconResourceUtils.getResourcePath(
+                            context.resources,
+                            R.drawable.disguise_icon_legacy,
+                        ),
+                        IconResourceUtils.getResourcePath(
+                            context.resources,
+                            R.drawable.disguise_icon_foreground,
+                        ),
+                        IconResourceUtils.getResourcePath(
+                            context.resources,
+                            R.drawable.disguise_icon_background,
+                        ),
+                    )
+                    listOf(
+                        iconPaths.legacyPng,
+                        iconPaths.foregroundPng,
+                        iconPaths.backgroundPng,
+                    ).forEach { path ->
+                        if (!IconResourceUtils.isInApk(source.absolutePath, path)) {
+                            return@withContext WardenResult.Failure(
+                                WardenError.Native("官方 APK 缺少图标资源: $path"),
+                            )
+                        }
+                    }
+                    options.iconPaths = iconPaths
+                    options.customIcon = pm.getApplicationIcon(context.packageName)
+                }
+
+                val generated = ApkGenerator.generate(context, options)
+                val signed = File(outputDir, "signed-${System.currentTimeMillis()}.apk")
+                try {
+                    DisguiseApkSigner.sign(generated, signed, identity)
+                    replaceFile(signed, generated)
+                } finally {
+                    signed.delete()
+                }
+                WardenResult.Success(generated.absolutePath)
+            } catch (t: Throwable) {
+                WardenResult.Failure(WardenError.Native(t.message ?: "伪装更新准备失败"))
+            }
+        }
+
+    private fun archiveInfo(file: File): PackageInfo? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageArchiveInfo(
+                file.absolutePath,
+                android.content.pm.PackageManager.PackageInfoFlags.of(0L),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+        }
+    }.getOrNull()
+
+    private fun archiveVersionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+}
+
+private fun replaceFile(source: File, target: File) {
+    if (target.exists() && !target.delete()) {
+        throw IOException("无法替换旧 APK: $target")
+    }
+    if (!source.renameTo(target)) {
+        source.copyTo(target, overwrite = true)
+        source.delete()
     }
 }
 

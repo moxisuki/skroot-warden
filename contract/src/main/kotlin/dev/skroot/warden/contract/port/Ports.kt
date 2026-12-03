@@ -13,6 +13,7 @@ import dev.skroot.warden.contract.model.InstalledModule
 import dev.skroot.warden.contract.model.ModuleDescriptor
 import dev.skroot.warden.contract.model.SuEntry
 import dev.skroot.warden.contract.model.SystemStatus
+import dev.skroot.warden.contract.model.UpdateInfo
 
 /** root key 来自 onboarding，core 层在每次调用前获取。 */
 fun interface RootKeyProvider {
@@ -62,6 +63,23 @@ interface DisguisePort {
     suspend fun targets(): WardenResult<List<DisguiseTarget>>
     suspend fun generate(config: DisguiseConfig): WardenResult<String>
     suspend fun install(apkPath: String, packageName: String, launchActivity: String): WardenResult<CommandReport>
+
+    /** 把官方 APK 重新包装成当前伪装副本的包名/图标，并使用副本的稳定密钥签名。 */
+    suspend fun prepareUpdate(officialApkPath: String): WardenResult<String>
+}
+
+/** 通过 GitHub Release 检查、下载并安装自身更新。 */
+interface UpdatePort {
+    /** 远端没有比 [currentVersionName] 更新的版本时返回 null。 */
+    suspend fun latest(currentVersionName: String): WardenResult<UpdateInfo?>
+
+    suspend fun download(
+        info: UpdateInfo,
+        onProgress: (downloaded: Long, total: Long) -> Unit,
+    ): WardenResult<String>
+
+    /** 校验包名、版本与签名后提交系统安装；伪装副本会先重新包装。 */
+    suspend fun install(apkPath: String): WardenResult<CommandReport>
 }
 
 /** WebUI 浏览器选择与打开；固定浏览器缺失时回退系统选择器。 */

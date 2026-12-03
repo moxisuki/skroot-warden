@@ -69,6 +69,19 @@ data class DisguiseConfig(
     val cert: DisguiseCert,
 )
 
+/** GitHub release 中的可更新版本；APK 版本号在下载后由 PackageManager 校验。 */
+data class UpdateInfo(
+    val versionName: String,
+    val tagName: String,
+    val title: String,
+    val notes: String,
+    val apkUrl: String,
+    val apkSize: Long,
+    val publishedAt: String,
+    val prerelease: Boolean,
+    val sha256: String? = null,
+)
+
 /** 可处理 http 的已安装浏览器；label 由系统 PackageManager 解析。 */
 data class BrowserApp(
     val packageName: String,

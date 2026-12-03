@@ -57,10 +57,14 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField("String", "WARDEN_VERSION_NAME", "\"$appVersionName\"")
     }
 
     buildFeatures {
         compose = true
+        // 伪装副本的 PackageManager versionName 是目标应用版本；自更新必须读取
+        // Warden 自己的构建版本，因此显式生成 BuildConfig。
+        buildConfig = true
     }
 
     signingConfigs {

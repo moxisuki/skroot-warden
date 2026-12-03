@@ -42,8 +42,10 @@ fun SettingsScreen(
     onOpenDisguise: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
     val scheme = MiuixTheme.colorScheme
     val enabled = state.loaded && !state.busy
 
@@ -156,6 +158,12 @@ fun SettingsScreen(
                 summary = "版本、上游项目与开源许可",
                 onClick = onOpenAbout,
             )
+            HorizontalDivider()
+            SettingsArrowRow(
+                title = "检查更新",
+                summary = updateRowSummary(updateState),
+                onClick = updateViewModel::open,
+            )
         }
 
         SmallTitle("危险操作")
@@ -197,6 +205,23 @@ fun SettingsScreen(
             onDismiss = viewModel::dismissWebUiBrowser,
         )
     }
+
+    if (updateState.dialogVisible) {
+        UpdateDialog(
+            state = updateState,
+            onDismiss = updateViewModel::dismiss,
+            onCheck = updateViewModel::check,
+            onDownload = updateViewModel::download,
+            onInstall = updateViewModel::install,
+        )
+    }
+}
+
+private fun updateRowSummary(state: UpdateUiState): String = when {
+    state.checking -> "正在检查…"
+    state.info != null -> "发现新版本 v${state.info.versionName}"
+    state.checked -> "当前已是最新版本"
+    else -> "当前 v${state.currentVersion}"
 }
 
 private fun webUiBrowserSummary(state: SettingsUiState): String {

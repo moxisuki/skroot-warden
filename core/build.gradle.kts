@@ -25,6 +25,7 @@ kotlin {
 dependencies {
     api(project(":contract"))
     implementation(project(":platform:upstream"))
+    implementation(project(":platform:apksig"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

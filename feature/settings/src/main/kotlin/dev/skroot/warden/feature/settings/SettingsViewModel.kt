@@ -12,6 +12,7 @@ import dev.skroot.warden.contract.port.BrowserPort
 import dev.skroot.warden.contract.port.EnvPort
 import dev.skroot.warden.contract.port.GuardPort
 import dev.skroot.warden.contract.port.LogPort
+import dev.skroot.warden.contract.port.RootKeyStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,12 @@ class SettingsViewModel @Inject constructor(
     private val guard: GuardPort,
     private val logs: LogPort,
     private val browser: BrowserPort,
+    keyStore: RootKeyStore,
 ) : ViewModel() {
+
+    private val keyObserver = keyStore.observe { key ->
+        if (!key.isNullOrEmpty()) load()
+    }
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -123,6 +129,11 @@ class SettingsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    override fun onCleared() {
+        keyObserver.close()
+        super.onCleared()
     }
 
     private fun mutate(block: suspend () -> WardenResult<CommandReport>) {

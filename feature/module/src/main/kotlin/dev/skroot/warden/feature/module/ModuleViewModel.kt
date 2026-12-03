@@ -10,6 +10,7 @@ import dev.skroot.warden.contract.model.CommandReport
 import dev.skroot.warden.contract.model.ModuleDescriptor
 import dev.skroot.warden.contract.port.BrowserPort
 import dev.skroot.warden.contract.port.ModulePort
+import dev.skroot.warden.contract.port.RootKeyStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,7 +31,12 @@ class ModuleViewModel @Inject constructor(
     private val modules: ModulePort,
     private val browser: BrowserPort,
     private val repository: ModuleRepository,
+    keyStore: RootKeyStore,
 ) : ViewModel() {
+
+    private val keyObserver = keyStore.observe { key ->
+        if (!key.isNullOrEmpty()) refreshInstalled()
+    }
 
     private val _state = MutableStateFlow(ModuleUiState())
     val state: StateFlow<ModuleUiState> = _state.asStateFlow()
@@ -46,6 +52,11 @@ class ModuleViewModel @Inject constructor(
     init {
         refreshInstalled()
         loadMarket()
+    }
+
+    override fun onCleared() {
+        keyObserver.close()
+        super.onCleared()
     }
 
     fun switchTab(tab: ModuleTab) {

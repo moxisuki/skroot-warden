@@ -22,7 +22,11 @@ fun interface RootKeyProvider {
 /** 可写的 root key 存储；UI 层只依赖该接口，持久化实现留在 core/app。 */
 interface RootKeyStore : RootKeyProvider {
     fun setKey(key: String?)
+
     fun clearKey()
+
+    /** 观察密钥变化；返回的句柄用于在 ViewModel 清理时注销。 */
+    fun observe(observer: (String?) -> Unit): AutoCloseable
 }
 
 interface EnvPort {

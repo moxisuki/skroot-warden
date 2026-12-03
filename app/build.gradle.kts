@@ -83,6 +83,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            ndk {
+                // Do not package the upstream library's debug sections.
+                debugSymbolLevel = "none"
+            }
             signingConfigs.findByName("release")
                 ?.takeIf { it.storeFile?.isFile == true }
                 ?.let { signingConfig = it }
@@ -90,6 +94,8 @@ android {
     }
 
     packaging {
+        // Compress native libraries in the APK; the installer extracts them.
+        jniLibs.useLegacyPackaging = true
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         // 只保留 arm64；Compose 的 graphics-path 自带 x86/x86_64，会让安装器把 primaryCpuAbi 选成 x86_64，
         // 从而找不到 SKRoot 的 arm64 native 库。

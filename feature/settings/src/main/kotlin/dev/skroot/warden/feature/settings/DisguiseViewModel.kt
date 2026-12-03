@@ -12,6 +12,7 @@ import dev.skroot.warden.contract.model.DisguiseCert
 import dev.skroot.warden.contract.model.DisguiseConfig
 import dev.skroot.warden.contract.model.DisguiseTarget
 import dev.skroot.warden.contract.port.DisguisePort
+import dev.skroot.warden.contract.port.RootKeyStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,7 +57,16 @@ data class DisguiseUiState(
 @HiltViewModel
 class DisguiseViewModel @Inject constructor(
     private val disguise: DisguisePort,
+    keyStore: RootKeyStore,
 ) : ViewModel() {
+
+    private var keyRefreshPending = false
+
+    private val keyObserver = keyStore.observe { key ->
+        if (!key.isNullOrEmpty()) {
+            if (_state.value.loadingTargets) keyRefreshPending = true else loadTargets()
+        }
+    }
 
     private val _state = MutableStateFlow(DisguiseUiState())
     val state: StateFlow<DisguiseUiState> = _state.asStateFlow()
@@ -66,7 +76,10 @@ class DisguiseViewModel @Inject constructor(
     }
 
     fun loadTargets() {
-        if (_state.value.loadingTargets) return
+        if (_state.value.loadingTargets) {
+            keyRefreshPending = true
+            return
+        }
         _state.update { it.copy(loadingTargets = true, targetsError = null) }
         viewModelScope.launch {
             when (val result = disguise.targets()) {
@@ -90,7 +103,16 @@ class DisguiseViewModel @Inject constructor(
                     )
                 }
             }
+            if (keyRefreshPending) {
+                keyRefreshPending = false
+                loadTargets()
+            }
         }
+    }
+
+    override fun onCleared() {
+        keyObserver.close()
+        super.onCleared()
     }
 
     fun requestPicker() = _state.update { it.copy(showPicker = true) }

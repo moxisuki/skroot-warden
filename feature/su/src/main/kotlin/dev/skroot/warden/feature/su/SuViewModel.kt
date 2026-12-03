@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.skroot.warden.contract.WardenError
 import dev.skroot.warden.contract.WardenResult
 import dev.skroot.warden.contract.model.CommandReport
+import dev.skroot.warden.contract.port.RootKeyStore
 import dev.skroot.warden.contract.port.SuPort
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,16 @@ import javax.inject.Inject
 class SuViewModel @Inject constructor(
     private val su: SuPort,
     private val catalog: AppCatalog,
+    keyStore: RootKeyStore,
 ) : ViewModel() {
+
+    private var keyRefreshPending = false
+
+    private val keyObserver = keyStore.observe { key ->
+        if (!key.isNullOrEmpty()) {
+            if (_state.value.loading) keyRefreshPending = true else refresh()
+        }
+    }
 
     private val _state = MutableStateFlow(SuUiState())
     val state: StateFlow<SuUiState> = _state.asStateFlow()
@@ -32,7 +42,10 @@ class SuViewModel @Inject constructor(
     }
 
     fun refresh() {
-        if (_state.value.loading) return
+        if (_state.value.loading) {
+            keyRefreshPending = true
+            return
+        }
         _state.update { it.copy(loading = true, listError = null) }
         viewModelScope.launch {
             when (val result = su.list()) {
@@ -52,6 +65,10 @@ class SuViewModel @Inject constructor(
                         listError = result.error.friendly(),
                     )
                 }
+            }
+            if (keyRefreshPending) {
+                keyRefreshPending = false
+                refresh()
             }
         }
     }
@@ -155,6 +172,11 @@ class SuViewModel @Inject constructor(
             _state.update { it.copy(busy = false, result = outcome) }
             refresh()
         }
+    }
+
+    override fun onCleared() {
+        keyObserver.close()
+        super.onCleared()
     }
 
     private fun loadInstalledApps() {

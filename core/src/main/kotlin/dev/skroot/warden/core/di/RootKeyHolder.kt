@@ -1,6 +1,7 @@
 package dev.skroot.warden.core.di
 
 import dev.skroot.warden.contract.port.RootKeyStore
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,6 +20,8 @@ class RootKeyHolder @Inject constructor(
     @Volatile
     private var loaded = false
 
+    private val observers = CopyOnWriteArrayList<(String?) -> Unit>()
+
     @Synchronized
     override fun currentKey(): String? {
         if (!loaded) {
@@ -34,6 +37,7 @@ class RootKeyHolder @Inject constructor(
         cached = value
         loaded = true
         storage.write(value)
+        notifyObservers(value)
     }
 
     @Synchronized
@@ -41,5 +45,15 @@ class RootKeyHolder @Inject constructor(
         cached = null
         loaded = true
         storage.write(null)
+        notifyObservers(null)
+    }
+
+    override fun observe(observer: (String?) -> Unit): AutoCloseable {
+        observers.add(observer)
+        return AutoCloseable { observers.remove(observer) }
+    }
+
+    private fun notifyObservers(value: String?) {
+        observers.forEach { observer -> observer(value) }
     }
 }

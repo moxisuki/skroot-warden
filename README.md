@@ -10,7 +10,7 @@ Miuix 风格重构 · 只做状态展示与 SDK 调用 · 不自行实现 Root /
 
 <br>
 
-<p align="center"><a href="https://github.com/OWNER/REPO/actions/workflows/android-ci.yml"><img src="https://github.com/OWNER/REPO/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="Android CI"></a>&nbsp;<img src="https://img.shields.io/badge/上游%20SKRoot-4.7.1-5B8DEF" alt="SKRoot 4.7.1">&nbsp;<img src="https://img.shields.io/badge/Android-26%2B-3DDC84" alt="Android 26+"></p>
+<p align="center"><a href="https://github.com/moxisuki/skroot-warden/actions/workflows/android-ci.yml"><img src="https://github.com/moxisuki/skroot-warden/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="Android CI"></a>&nbsp;<img src="https://img.shields.io/badge/上游%20SKRoot-4.7.1-5B8DEF" alt="SKRoot 4.7.1">&nbsp;<img src="https://img.shields.io/badge/Android-26%2B-3DDC84" alt="Android 26+"></p>
 
 </div>
 

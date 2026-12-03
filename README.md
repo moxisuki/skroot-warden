@@ -1,0 +1,81 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="SKRoot Warden icon">
+
+# SKRoot Warden
+
+**SKRoot 第三方 Android 管理器**
+
+Miuix 风格重构 · 只做状态展示与 SDK 调用 · 不自行实现 Root / PTY / hook
+
+<br>
+
+<p align="center"><a href="https://github.com/OWNER/REPO/actions/workflows/android-ci.yml"><img src="https://github.com/OWNER/REPO/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="Android CI"></a>&nbsp;<img src="https://img.shields.io/badge/上游%20SKRoot-4.7.1-5B8DEF" alt="SKRoot 4.7.1">&nbsp;<img src="https://img.shields.io/badge/Android-26%2B-3DDC84" alt="Android 26+"></p>
+
+</div>
+
+---
+
+## 简介
+
+SKRoot Warden 用来管理 SKRoot 环境、授权和模块。
+
+管理器本身只作为上游 SDK 的调用端，不额外暴露可检测的 Root 能力。
+
+## 功能
+
+| 模块 | 能力 |
+| --- | --- |
+| 环境 | 检测状态与版本、安装/卸载、热加载、重启 Zygote |
+| 密钥 | 设置、校验、加密保存 Root key |
+| 授权 | 查看、添加、移除 su 授权应用 |
+| 模块 | 列表、安装/卸载、模块信息、打开 WebUI |
+| 伪装 | 按目标应用生成并安装伪装副本 |
+| 设置 | 开机失败保护、ADB、主题、日志 |
+| 诊断 | SELinux、Seccomp、ADB 与基础能力测试 |
+
+## 兼容
+
+- 当前适配上游：**SKRoot SDK 4.7.1**
+- 应用版本：**0.2.0-beta.2**
+- 架构：**arm64-v8a**
+- 使用前需已安装并运行 SKRoot 环境，并持有有效 Root key
+
+## 构建
+
+要求：JDK 21、Android SDK、Android NDK `27.3.13750724`。
+
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+产物：
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release.apk
+```
+
+## 结构
+
+```text
+:app                 应用入口、导航、主题
+:contract            Port 接口与领域模型
+:core                SDK/JNI 适配、Root key、Hilt 绑定
+:designsystem        Compose / Miuix 设计组件
+:feature:home        首页与环境状态
+:feature:su          su 授权管理
+:feature:module      模块安装与管理
+:feature:settings    设置、主题、日志、伪装
+:platform:upstream   上游 SKRoot SDK
+:platform:apksig     APK 签名
+```
+
+## 上游
+
+[abcz316/SKRoot-linuxKernelRoot](https://github.com/abcz316/SKRoot-linuxKernelRoot)
+
+上游源码收录于 `upstream/`，由 `:platform:upstream` 编译。
+
+> 本项目不是 SKRoot 官方客户端。

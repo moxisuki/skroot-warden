@@ -25,6 +25,24 @@ require(Regex("""^\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?$""").matches(appVersionNam
     "VERSION_NAME must be X.Y.Z, X.Y.Z-beta.N, or X.Y.Z-rc.N: $appVersionName"
 }
 
+val signingProps = Properties().apply {
+    val signingFile = rootProject.file("keystore.properties")
+    if (signingFile.isFile) {
+        signingFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingValue(property: String, env: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty(property)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
+    ?: releaseStorePassword
+val releaseStoreFile = releaseStorePath?.let { rootProject.file(it) }
+
 android {
     namespace = "dev.skroot.warden"
     compileSdk {
@@ -45,11 +63,29 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseStoreFile?.isFile == true &&
+                releaseStorePassword != null &&
+                releaseKeyAlias != null &&
+                releaseKeyPassword != null
+            ) {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")
+                ?.takeIf { it.storeFile?.isFile == true }
+                ?.let { signingConfig = it }
         }
     }
 

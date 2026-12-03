@@ -51,7 +51,9 @@ jobs:
           fi
 
       - name: Build debug and release
-        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
       - name: Verify release signature
         run: |

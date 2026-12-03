@@ -57,6 +57,8 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
 ```
 
+CI 将 debug 和 release 分别上传为 `warden-debug`、`warden-release` 两个 artifact。
+
 ## 结构
 
 ```text
@@ -76,6 +78,8 @@ app/build/outputs/apk/release/app-release.apk
 
 [abcz316/SKRoot-linuxKernelRoot](https://github.com/abcz316/SKRoot-linuxKernelRoot)
 
-上游源码收录于 `upstream/`，由 `:platform:upstream` 编译。
+上游以 `git submodule` 引用，固定在 `upstream/`；构建时由 `:platform:upstream` 编译其 SDK 与签名组件。
+
+克隆使用 `git clone --recurse-submodules`；已有仓库执行 `git submodule update --init --recursive`。
 
 > 本项目不是 SKRoot 官方客户端。
